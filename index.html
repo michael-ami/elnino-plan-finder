@@ -113,7 +113,7 @@ const T={
   title:'El Niño plan for your area',
   sub:'Click your region on the map, or pick it from the list. You will see how early to prepare for the 2026/27 rains and what crop farmers and livestock keepers can do.',
   park:'National parks and game reserves (not assessed)',
-  pick:'Your region',hint:'This is the group’s preparedness need map. Click a region to open its plan. Red areas need to prepare first.',
+  pick:'Your region',selph:'Select your region',prompt:'Choose a region on the map or from the list above to see its plan.',hint:'This is the group’s preparedness need map. Click a region to open its plan. Red areas need to prepare first.',
   cls:{4:'Very high: act first',3:'High: protect crops and herds',2:'Moderate: prepare',1:'Low: monitor'},
   clsMsg:{4:'This region is among those that need to prepare first. Start the steps in the plan now, before the rains build up.',3:'Heavy rain could damage crops and animals here. Prepare early and keep watching the forecast.',2:'There is some risk. Get the basics ready and keep watching the forecast.',1:'The need is lower than in other regions. Stay informed. Low does not mean safe.'},
   rank:r=>`Rank ${r} of 26`,
@@ -140,7 +140,7 @@ const T={
   title:'Mpango wa El Niño kwa eneo lako',
   sub:'Bofya mkoa wako kwenye ramani, au uchague kwenye orodha. Utaona jinsi ya kujiandaa mapema kwa mvua za 2026/27 na hatua wanazoweza kuchukua wakulima na wafugaji.',
   park:'Mbuga za taifa na hifadhi za wanyama (hazikupimwa)',
-  pick:'Mkoa wako',hint:'Hii ni ramani ya kikundi ya hitaji la maandalizi. Bofya mkoa kufungua mpango wake. Maeneo mekundu yanahitaji kujiandaa kwanza.',
+  pick:'Mkoa wako',selph:'Chagua mkoa wako',prompt:'Chagua mkoa kwenye ramani au kwenye orodha iliyo juu ili kuona mpango wake.',hint:'Hii ni ramani ya kikundi ya hitaji la maandalizi. Bofya mkoa kufungua mpango wake. Maeneo mekundu yanahitaji kujiandaa kwanza.',
   cls:{4:'Juu sana: chukua hatua kwanza',3:'Juu: linda mazao na mifugo',2:'Wastani: jiandae',1:'Chini: fuatilia'},
   clsMsg:{4:'Mkoa huu ni miongoni mwa inayopaswa kujiandaa kwanza. Anza hatua za mpango sasa, kabla mvua hazijaongezeka.',3:'Mvua kubwa inaweza kuharibu mazao na mifugo hapa. Jiandae mapema na uendelee kufuatilia utabiri.',2:'Kuna hatari kiasi. Andaa mambo ya msingi na uendelee kufuatilia utabiri.',1:'Hitaji ni dogo kuliko mikoa mingine. Endelea kupata taarifa. Chini haimaanishi salama.'},
   rank:r=>`Nafasi ya ${r} kati ya 26`,
@@ -189,7 +189,7 @@ const A={
 const slug=n=>n.toLowerCase().replace(/[^a-z]+/g,'-');
 const byslug={};D.regions.forEach(r=>{r.cls=r.score>=3.735?4:r.score>=3.165?3:r.score>=2.669?2:1;
  const o=[['H',r.H],['E',r.E],['V',r.V]].sort((a,b)=>b[1]-a[1]);r.order=o.map(x=>x[0]);r.top=r.order[0];byslug[slug(r.n)]=r});
-let lang='en',main='area',tab='crop',cur=byslug['dodoma'];
+let lang='en',main='area',tab='crop',cur=null;
 try{const s=localStorage.getItem('elnino-lang');if(s)lang=s;else if((navigator.language||'').toLowerCase().startsWith('sw'))lang='sw'}catch(e){}
 const $=id=>document.getElementById(id);
 const el=(t,a,txt)=>{const e=document.createElement(t);if(a)for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e};
@@ -206,8 +206,8 @@ function buildMap(){
  ['sel1','sel2'].forEach(c=>{const p=document.createElementNS(NS,'path');p.setAttribute('class',c);p.setAttribute('id',c);p.setAttribute('fill-rule','evenodd');svg.appendChild(p)});
 }
 function marks(){
- document.querySelectorAll('.reg').forEach(p=>{const r=byslug[p.dataset.s];p.setAttribute('aria-label',`${r.n}: ${T[lang].cls[r.cls]}`);p.setAttribute('aria-pressed',r===cur?'true':'false')});
- $('sel1').setAttribute('d',cur.d);$('sel2').setAttribute('d',cur.d);
+ document.querySelectorAll('.reg').forEach(p=>{const r=byslug[p.dataset.s];p.setAttribute('aria-label',`${r.n}: ${T[lang].cls[r.cls]}`);p.setAttribute('aria-pressed',cur&&r===cur?'true':'false')});
+ $('sel1').setAttribute('d',cur?cur.d:'');$('sel2').setAttribute('d',cur?cur.d:'');
 }
 const pct=r=>r.tma===3.5?'45–50%':({5:55,4:50,3:45,2:35})[r.tma]+'%';
 function planText(r){
@@ -253,8 +253,9 @@ function render(){
  document.documentElement.lang=lang;$('l-sw').setAttribute('aria-pressed',lang==='sw');$('l-en').setAttribute('aria-pressed',lang==='en');
  const lg=$('legend');lg.textContent='';[4,3,2,1].forEach(c=>{const s=el('span');const d=el('i',{class:'dot'});d.style.background=COL[c];s.append(d,t.cls[c]);lg.appendChild(s)});
  {const s=el('span');const d=el('i',{class:'dot'});d.style.background='repeating-linear-gradient(135deg,#e2dccb 0 3px,#8a8578 3px 4px)';s.append(d,t.park);lg.appendChild(s)}
- const sel=$('sel');sel.textContent='';[...D.regions].sort((a,b)=>a.n.localeCompare(b.n)).forEach(x=>{const o=el('option',{value:slug(x.n)},x.n);if(x===r)o.selected=true;sel.appendChild(o)});
+ const sel=$('sel');sel.textContent='';{const o0=el('option',{value:''},t.selph);if(!cur)o0.selected=true;sel.appendChild(o0)}[...D.regions].sort((a,b)=>a.n.localeCompare(b.n)).forEach(x=>{const o=el('option',{value:slug(x.n)},x.n);if(x===r)o.selected=true;sel.appendChild(o)});
  const P=$('panel');P.textContent='';
+ if(!r){const w=el('div',{class:'stack1'});w.appendChild(el('h2',null,t.selph));w.appendChild(el('p',{class:'msg'},t.prompt));P.appendChild(w);marks();return}
  const hd=el('div',{class:'head'});const l=el('div');l.appendChild(el('h2',null,r.n));const pill=el('div',{class:'pill'});const d=el('i',{class:'dot'});d.style.background=COL[r.cls];pill.append(d,t.cls[r.cls]);l.appendChild(pill);hd.append(l,el('div',{class:'rank'},t.rank(r.rank)));P.appendChild(hd);
  const tb=el('div',{class:'tabs',role:'tablist'});[['area',t.tabs[0]],['plan',t.tabs[1]]].forEach(([k,lab])=>{const b=el('button',{type:'button',role:'tab','aria-selected':main===k?'true':'false'},lab);b.addEventListener('click',()=>{main=k;render()});tb.appendChild(b)});P.appendChild(tb);
  const box=el('div',{class:'stack1'});P.appendChild(box);
@@ -267,10 +268,11 @@ function cp(text,ok,m){
  try{navigator.clipboard.writeText(text).then(done,fb)}catch(e){fb()}
 }
 function pick(r,scroll){cur=r;tab=r.lead==='live'&&r.n!=='Dar es Salaam'?'live':'crop';try{history.replaceState(null,'','#'+slug(r.n))}catch(e){location.hash=slug(r.n)}render();if(scroll&&window.matchMedia('(max-width:980px)').matches)$('panel').scrollIntoView({behavior:'smooth',block:'start'})}
-$('sel').addEventListener('change',e=>pick(byslug[e.target.value],false));
+function clearSel(){cur=null;main='area';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}render()}
+$('sel').addEventListener('change',e=>{if(!e.target.value)clearSel();else pick(byslug[e.target.value],false)});
 function setLang(l){lang=l;try{localStorage.setItem('elnino-lang',l)}catch(e){}render()}
 $('l-sw').addEventListener('click',()=>setLang('sw'));$('l-en').addEventListener('click',()=>setLang('en'));
-function fromHash(){const h=(location.hash||'').slice(1);if(byslug[h]){cur=byslug[h];tab=cur.lead==='live'&&cur.n!=='Dar es Salaam'?'live':'crop'}}
+function fromHash(){const h=(location.hash||'').slice(1);if(!byslug[h]){cur=null}if(byslug[h]){cur=byslug[h];tab=cur.lead==='live'&&cur.n!=='Dar es Salaam'?'live':'crop'}}
 window.addEventListener('hashchange',()=>{fromHash();render()});
 buildMap();fromHash();render();
 </script>
